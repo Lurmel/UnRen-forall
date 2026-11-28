@@ -4,6 +4,27 @@ All dates are in the format MM/DD/YY.
 
 ---
 
+## 10/31/26:
+	UnRen-forall.bat 0.92, UnRen-current.bat 9.8.26 & UnRen-legacy.bat 9.8.26
+
+	Common modifications for all scripts:
+	- Minor bugs corrected.
+	- If LNG is set in UnRen-cfg.txt, it's now applied (corrected).
+	-
+
+	Modification for UnRen-forall.bat only:
+	-
+
+	Common modifications for UnRen-current.bat & UnRen-legacy.bat:
+	- Fixed the bug that prevented the correct rpatool (Option 3) from being used if the header was modified.
+	- Fixed a bug related to the game's python.exe file when there is a space in the directory tree.
+	- Modified unrpyc 2.0.4 version to improve performance when processing a single file.
+	- Fixed bug prevented the files overwrite in RPYC decompilation when it's set interactively.
+	- Fixed bug about Menu option 4 & 6 does not pass the --try-harder to unrpyc.
+	- Added the ability to set the extract directory via UnRen-cfg.txt (see EXTRACTDIR)
+	-
+---
+
 ## 10//05/26:
 	UnRen-forall.bat 0.87, UnRen-current.bat 9.8.15 & UnRen-legacy.bat 9.8.15
 

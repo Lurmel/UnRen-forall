@@ -21,7 +21,7 @@ setlocal enabledelayedexpansion
 :: DO NOT MODIFY BELOW THIS LINE unless you know what you're doing
 :: Define various global names
 set "NAME=forall"
-set "VERSION=v0.87 - 10/03/26"
+set "VERSION=v0.92 - 11/24/26"
 title UnRen-%NAME%.bat - %VERSION%
 set "URL_REF=https://f95zone.to/threads/92717/post-17110063/"
 set "SCRIPTDIR=%~dp0"
@@ -53,16 +53,17 @@ set "NOK=[  %RED%NOK%RES% ]"
 set "OK=[  %GRE%OK%RES%  ]"
 set "SKIP=[ %CYA%SKIP%RES% ]"
 set "WARN=[ %ORG%WARN%RES% ]"
+set "INFO=[ %CYA%INFO%RES% ]"
 
 
 :: Set default values
 set "MDEFS=acefg"
 set "MDEFS2=12acefg"
+set "_7ZIPLOC=%ProgramFiles%\7-Zip\7z.exe"
 set "CTIME=5"
 set "PROCESSALL=0"
 set "OVERWRITE=0"
 set "NOBACKUP=0"
-set "_7ZIPLOC=%ProgramFiles%\7-Zip\7z.exe"
 :: External configuration file for LNG, MDEFS, MDEFS2 and CTIME.
 set "UNREN_CFG=%SCRIPTDIR%UnRen-cfg.txt"
 set "OLD_UNREN_CFG=%SCRIPTDIR%UnRen-cfg.bat"
@@ -78,10 +79,11 @@ if exist "%UNREN_CFG%" (
     )
 )
 
+
 :: Defined from external configuration file
 if defined LNG call :lngtest
 
-call :CheckLanguage
+if not defined LNG call :CheckLanguage
 
 if "%LOCALE%" == "fr-FR" if "%LNG%" == "zh" (
     "%SystemRoot%\System32\chcp.com" 936 %DEBUGREDIR%
@@ -814,6 +816,7 @@ If exist "%TEMP%\%BASENAME%.log" (
 set "UNRENLOG=%WORKDIR%\%BASENAME%.log"
 set "UNRENLOG=%UNRENLOG:"=%"
 
+call :DisplayVars "Startup phase"
 
 :: Used later for base64 decoding
 >"%TEMP%\b64decode.py" (
@@ -866,11 +869,14 @@ call :CheckRenPyVersion
 :: Use the correct Python system version based on the detected Ren'Py version
 :: or use the default Python game version
 set "PYTHONSYST="
+set "PYOPTS="
 if %RENPYVERSION% GEQ 8 if defined PYTHONV3 (
     set "PYTHONSYST=%PYTHONV3%"
+    set "PYOPTS=%PYTHONV3OPTS%"
 )
 if %RENPYVERSION% LEQ 7 if defined PYTHONV2 (
     set "PYTHONSYST=%PYTHONV2%"
+    set "PYOPTS=%PYTHONV2OPTS%"
 )
 if not defined PYTHONSYST (
     set "PYTHONSYST=%PYTHONGAME%"
@@ -973,13 +979,21 @@ if %rand% == 16 call :center "“ You have been recruited by the Star League to 
 REM call :center "%ORG%__________________________________________________________________________________%RES%"
 call :center "%ORG%╚═══════════════════════════════════════════════════════════════════════════════════╝%RES%"
 
-set "MTITLE.en=Working directory: "
-set "MTITLE.fr=Répertoire de travail : "
-set "MTITLE.es=Directorio de trabajo: "
-set "MTITLE.it=Directory di lavoro: "
-set "MTITLE.de=Aktuelles Verzeichnis: "
-set "MTITLE.ru=Рабочий каталог: "
-set "MTITLE.zh=工作目录："
+set "MTITLE1.en=Working directory: "
+set "MTITLE1.fr=Répertoire de travail : "
+set "MTITLE1.es=Directorio de trabajo: "
+set "MTITLE1.it=Directory di lavoro: "
+set "MTITLE1.de=Aktuelles Verzeichnis: "
+set "MTITLE1.ru=Рабочий каталог: "
+set "MTITLE1.zh=工作目录："
+
+set "MTITLE2.en=Extract directory: "
+set "MTITLE2.fr=Répertoire d'extraction : "
+set "MTITLE2.es=Directorio de extracción: "
+set "MTITLE2.it=Directory di estrazione: "
+set "MTITLE2.de=Extraktionsverzeichnis: "
+set "MTITLE2.ru=Каталог извлечения: "
+set "MTITLE2.zh=提取目录："
 
 set "choice1.en=Launch UnRen-legacy.bat."
 set "choice1.fr=Lancer UnRen-legacy.bat."
@@ -1223,7 +1237,9 @@ set "uchoice.zh=未知选择："
 
 :: Menu display
 echo.
-call :center "!MTITLE.%LNG%!%YEL%%WORKDIR%%RES%"
+call :center "!MTITLE1.%LNG%!%YEL%%WORKDIR%%RES%"
+if not defined EXTRACTDIR set "EXTRACTDIR=%WORKDIR%\game"
+call :center "!MTITLE2.%LNG%!%YEL%%EXTRACTDIR%%RES%"
 echo.
 echo        1) %ESC1%!choice1.%LNG%!%RES%
 echo        2) %ESC2%!choice2.%LNG%!%RES%
@@ -2044,7 +2060,7 @@ for /R ".\game" %%f in (*.rpa.org *.rpy.org *.rpyc.org) do (
 
     if not "!prevDir!" == "!currDir!" (
         call :elog .
-        call :elog "!MTITLE.%LNG%! %YEL%!currDir!%RES%"
+        call :elog "!MTITLE1.%LNG%! %YEL%!currDir!%RES%"
         set "prevDir=!currDir!"
     )
 
@@ -2084,8 +2100,8 @@ call :elog "!choices.%LNG%!"
 set "file_found=0"
 set "prevDir="
 for /R ".\game" %%f in (*.rpa.org *.rpy.org *.rpyc.org) do (
-    set "orgfile=%%f"
     set "currDir=%%~dpf"
+    set "orgfile=%%f"
     set "filename=%%~nxf"
 
     set "dmsg.en=Deleting %YEL%!filename!%RES%"
@@ -2098,7 +2114,7 @@ for /R ".\game" %%f in (*.rpa.org *.rpy.org *.rpyc.org) do (
 
     if not "!prevDir!" == "!currDir!" (
         call :elog .
-        call :elog "!MTITLE.%LNG%! %YEL%!currDir!%RES%"
+        call :elog "!MTITLE1.%LNG%! %YEL%!currDir!%RES%"
         set "prevDir=!currDir!"
     )
 
@@ -2365,8 +2381,8 @@ for /f "delims=" %%A in ("%WORKDIR%") do (
     endlocal
     cd /d "%%A"
 )
-echo "%PYTHONGAME%" "%fname%.py" game translate "%translation_lang%" >> "%UNRENLOG%"
-"%PYTHONGAME%" "%fname%.py" game translate "%translation_lang%" %DEBUGREDIR%
+echo "%PYTHONGAME% %PYNOASSERT% "%fname%.py" "%EXTRACTDIR%" translate "%translation_lang%" >> "%UNRENLOG%"
+"%PYTHONGAME%" %PYNOASSERT% "%fname%.py" "%EXTRACTDIR%" translate "%translation_lang%" %DEBUGREDIR%
 if %errorlevel% NEQ 0 (
 	call :elog "%NOK%" "!etext4.%LNG%!"
 ) else (
@@ -2993,8 +3009,8 @@ if not exist "%choiceEx%" if not defined ALREADYCREATED (
         <nul set /p="IyEvdXNyL2Jpbi9lbnYgcHl0aG9uDQojIC0qLSBjb2Rpbmc6IHV0Zi04IC0qLQ0KDQppbXBvcnQgc3lzDQppbXBvcnQgdGltZQ0KaW1wb3J0IG1zdmNydA0KaW1wb3J0IGNvZGVjcw0KDQppZiBzeXMudmVyc2lvbl9pbmZvWzBdIDwgMzoNCiAgICBpbXBvcnQgY3R5cGVzDQogICAgIyBGb3JjZSBsYSBjb25zb2xlIFdpbmRvd3MgZW4gVVRGLTgNCiAgICBjdHlwZXMud2luZGxsLmtlcm5lbDMyLlNldENvbnNvbGVDUCg2NTAwMSkNCiAgICBjdHlwZXMud2luZGxsLmtlcm5lbDMyLlNldENvbnNvbGVPdXRwdXRDUCg2NTAwMSkNCg0KICAgICMgQ1JVQ0lBTDogRW52ZWxvcHBlIHN0ZG91dCBhdmVjIHVuIHdyaXRlciBVVEYtOA0KICAgIHN5cy5zdGRvdXQgPSBjb2RlY3MuZ2V0d3JpdGVyKCd1dGYtOCcpKHN5cy5zdGRvdXQpDQogICAgc3lzLnN0ZGVyciA9IGNvZGVjcy5nZXR3cml0ZXIoJ3V0Zi04Jykoc3lzLnN0ZGVycikNCg0KIyBHw6hyZSBsZXMgZGV1eCBQeXRob24gMiBldCAzDQppZiBzeXMudmVyc2lvbl9pbmZvWzBdIDwgMzoNCiAgICBtc2cgPSBzeXMuYXJndlsxXS5kZWNvZGUoJ2xhdGluLTEnKSBpZiBpc2luc3RhbmNlKHN5cy5hcmd2WzFdLCBzdHIpIGVsc2Ugc3lzLmFyZ3ZbMV0NCmVsc2U6DQogICAgbXNnID0gc3lzLmFyZ3ZbMV0NCg0KY2hvaWNlcyAgICAgPSBzeXMuYXJndlsyXQ0KZGVmYXVsdCAgICAgPSBzeXMuYXJndlszXQ0KdGltZW91dCAgICAgPSBpbnQoc3lzLmFyZ3ZbNF0pDQpyYXcgICAgICAgICA9IChsZW4oc3lzLmFyZ3YpID4gNSBhbmQgc3lzLmFyZ3ZbNV0gPT0gIi1yYXdNc2ciKQ0KDQppZiByYXc6DQogICAgZGlzcGxheSA9IG1zZw0KZWxzZToNCiAgICBkaXNwID0gWyJbJXNdIiAlIGMgaWYgYyA9PSBkZWZhdWx0IGVsc2UgYyBmb3IgYyBpbiBjaG9pY2VzXQ0KICAgIGRpc3BsYXkgPSAiJXMgKCVzLCB0aW1lb3V0ICVzcykgOiAiICUgKG1zZywgJy8nLmpvaW4oZGlzcCksIHRpbWVvdXQpDQoNCnN5cy5zdGRvdXQud3JpdGUoZGlzcGxheSkNCnN5cy5zdGRvdXQuZmx1c2goKQ0KDQplbmQgPSB0aW1lLnRpbWUoKSArIHRpbWVvdXQNCnJlc3VsdCA9IGRlZmF1bHQNCg0Kd2hpbGUgdGltZS50aW1lKCkgPCBlbmQ6DQogICAgaWYgbXN2Y3J0LmtiaGl0KCk6DQogICAgICAgIGtleSA9IG1zdmNydC5nZXR3Y2goKQ0KICAgICAgICBpZiBrZXkgPT0gIlxyIjogICMgRW50ZXINCiAgICAgICAgICAgIGJyZWFrDQogICAgICAgIGtleSA9IGtleS51cHBlcigpDQogICAgICAgIGlmIGtleSBpbiBjaG9pY2VzOg0KICAgICAgICAgICAgcmVzdWx0ID0ga2V5DQogICAgICAgICAgICBicmVhaw0KICAgIHRpbWUuc2xlZXAoMC4wNSkNCg0Kc3lzLnN0ZG91dC53cml0ZShyZXN1bHQpDQpzeXMuc3Rkb3V0LndyaXRlKCJcbiIpDQpzeXMuZXhpdChjaG9pY2VzLmluZGV4KHJlc3VsdCkgKyAxKQ=="
     )
     if defined PYTHONSYST (
-        echo %PYTHONSYST% "%TEMP%\b64decode.py" "%choiceEx%.b64" "%choiceEx%.tmp" >> "%UNRENLOG%"
-        %PYTHONSYST% "%TEMP%\b64decode.py" "%choiceEx%.b64" "%choiceEx%.tmp" %DEBUGREDIR%
+        echo "%PYTHONSYST%" %PYOPTS% "%TEMP%\b64decode.py" "%choiceEx%.b64" "%choiceEx%.tmp" >> "%UNRENLOG%"
+        "%PYTHONSYST%" %PYOPTS% "%TEMP%\b64decode.py" "%choiceEx%.b64" "%choiceEx%.tmp" %DEBUGREDIR%
     ) else (
         echo "%PWRSHELL%" -NoProfile -Command "& { [IO.File]::WriteAllBytes('%choiceEx%.tmp', [Convert]::FromBase64String([IO.File]::ReadAllText('%choiceEx%.b64')))}" >> "%UNRENLOG%"
         "%PWRSHELL%" -NoProfile -Command "& { [IO.File]::WriteAllBytes('%choiceEx%.tmp', [Convert]::FromBase64String([IO.File]::ReadAllText('%choiceEx%.b64')))}" %DEBUGREDIR%
@@ -3006,8 +3022,8 @@ if not exist "%choiceEx%" if not defined ALREADYCREATED (
     set "alreadycreated=1"
 )
 
-echo "%PYTHONGAME%" "%choiceEx%" "%~1" "%~2" "%~3" "%~4" "%~5" >> "%UNRENLOG%"
-"%PYTHONGAME%" "%choiceEx%" "%~1" "%~2" "%~3" "%~4" "%~5"
+echo "%PYTHONGAME%" %PYNOASSERT% "%choiceEx%" "%~1" "%~2" "%~3" "%~4" "%~5" >> "%UNRENLOG%"
+"%PYTHONGAME%" %PYNOASSERT% "%choiceEx%" "%~1" "%~2" "%~3" "%~4" "%~5"
 
 endlocal & set "ALREADYCREATED=%alreadycreated%" & exit /b %errorlevel%
 
@@ -3028,7 +3044,9 @@ echo PYTHONSYST     = [%PYTHONSYST%] >> "%UNRENLOG%"
 echo PYTHONGAME     = %PYTHONGAME% >> "%UNRENLOG%"
 echo PYNOASSERT     = [%PYNOASSERT%] >> "%UNRENLOG%"
 echo PYTHONV2       = [%PYTHONV2%] >> "%UNRENLOG%"
+echo PYTHONV2OPTS   = [%PYTHONV2OPTS%] >> "%UNRENLOG%"
 echo PYTHONV3       = [%PYTHONV3%] >> "%UNRENLOG%"
+echo PYTHONV3OPTS   = [%PYTHONV3OPTS%] >> "%UNRENLOG%"
 echo PYTHONVERS     = [%PYTHONVERS%] >> "%UNRENLOG%"
 echo RPATOOL_NEW    = %RPATOOL_NEW% >> "%UNRENLOG%"
 echo UNRPYC_NEW     = %UNRPYC_NEW% >> "%UNRENLOG%"
@@ -3060,8 +3078,8 @@ if not exist "%f2expand%.b64" (
 ) else (
     set "f2ps=!f2expand:'=''!"
     if defined PYTHONSYST (
-        echo %PYTHONSYST% "%TEMP%\b64decode.py" "!f2ps!.b64" "!f2ps!.tmp" >> "%UNRENLOG%"
-        %PYTHONSYST% "%TEMP%\b64decode.py" "!f2ps!.b64" "!f2ps!.tmp"
+        echo "%PYTHONSYST%" %PYOPTS% "%TEMP%\b64decode.py" "!f2ps!.b64" "!f2ps!.tmp" >> "%UNRENLOG%"
+        "%PYTHONSYST%" %PYOPTS% "%TEMP%\b64decode.py" "!f2ps!.b64" "!f2ps!.tmp"
     ) else (
         echo "%PWRSHELL%" -NoProfile -Command "& { $src='!f2ps!.b64'; $dst='!f2ps!.tmp'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String([IO.File]::ReadAllText($src)))}" >> "%UNRENLOG%"
         "%PWRSHELL%" -NoProfile -Command "& { $src='!f2ps!.b64'; $dst='!f2ps!.tmp'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String([IO.File]::ReadAllText($src)))}" %DEBUGREDIR%
@@ -3230,18 +3248,20 @@ if exist "%SystemRoot%\py.exe" (
     if exist "%tmplist%" del /f /q "%tmplist%" %DEBUGREDIR%
     %SystemRoot%\py.exe --list > "%tmplist%"
     for /f "tokens=1,2 delims=:" %%A in ('%SystemRoot%\System32\findstr.exe /i "V:" "%tmplist%"') do (
-        :: %%B contains major.minor eg: "3.14", "3.9 *", "2.7"
+        REM %%B contains major.minor eg: "3.14", "3.9 *", "2.7"
         for /f "tokens=1,2 delims=." %%M in ("%%B") do (
-            :: %%M = major (eg: "3"), %%N = minor with optional " *" (eg: "14", "9 *")
+            REM %%M = major (eg: "3"), %%N = minor with optional " *" (eg: "14", "9 *")
             for /f "tokens=1 delims= " %%V in ("%%N") do (
-                :: %%V = minor clean (eg: "14", "9", "7")
+                REM %%V = minor clean (eg: "14", "9", "7")
                 if "%%M" == "2" (
                     if "%%V" == "7" (
-                        set "pythonv2=%SystemRoot%\py.exe -V:%%M.%%V -E"
+                        set "pythonv2=%SystemRoot%\py.exe"
+                        set "pythonv2opts=-V:%%M.%%V -E"
                     )
                 ) else if "%%M" == "3" (
-                    if %%V GEQ 7 (
-                        set "pythonv3=%SystemRoot%\py.exe -V:%%M.%%V -E"
+                    if %%V GEQ 9 if not defined pythonv3 (
+                        set "pythonv3=%SystemRoot%\py.exe"
+                        set "pythonv3opts=-V:%%M.%%V -E"
                     )
                 )
             )
@@ -3260,12 +3280,14 @@ for /f "delims=" %%A in ('%SystemRoot%\System32\where.exe python.exe 2^>nul') do
                     for /f "tokens=1,2 delims=." %%M in ("%%B") do (
                         if "%%M" == "2" (
                             if not defined PYTHONSYST (
-                                set "pythonv2=%%A -E"
+                                set "pythonv2=%%A"
+                                set "pythonv2opts=-E"
                             )
                         ) else if "%%M" == "3" (
                             if %%N GEQ 9 (
                                 if not defined pythonv3 (
-                                    set "pythonv3=%%A -E"
+                                    set "pythonv3=%%A"
+                                    set "pythonv3opts=-E"
                                 )
                             )
                         )
@@ -3277,22 +3299,22 @@ for /f "delims=" %%A in ('%SystemRoot%\System32\where.exe python.exe 2^>nul') do
 )
 if defined pythonv2 if defined pythonv3 (
     call :elog "%OK%"
-    call :elog "         !pysystem2.%LNG%!"
+    call :elog "%INFO% !pysystem2.%LNG%!"
 )
 if defined pythonv2 if not defined pythonv3 (
     call :elog "%OK%"
-    call :elog "         !pysystem3.%LNG%!"
+    call :elog "%INFO% !pysystem3.%LNG%!"
 )
 if not defined pythonv2 if defined pythonv3 (
     call :elog "%OK%"
-    call :elog "         !pysystem4.%LNG%!"
+    call :elog "%INFO% !pysystem4.%LNG%!"
 )
 if not defined pythonv2 if not defined pythonv3 (
     call :elog "%SKIP%"
-    call :elog "         !pysystem5.%LNG%!"
+    call :elog "%INFO% !pysystem5.%LNG%!"
 )
 
-endlocal & set "PYTHONV2=%pythonv2%" & set "PYTHONV3=%pythonv3%"
+endlocal & set "PYTHONV2=%pythonv2%" & set "PYTHONV3=%pythonv3%" & set "PYTHONV2OPTS=%pythonv2opts%" & set "PYTHONV3OPTS=%pythonv3opts%"
 exit /b
 
 
@@ -3332,52 +3354,52 @@ set "pythongame="
 if exist "%WORKDIR%\lib\py3-windows-x86_64\pythonw.exe" if exist "%WORKDIR%\lib\py3-windows-x86_64\python.exe" (
     if not "%PROCESSOR_ARCHITECTURE%" == "x86" (
         <nul set /p=.
-        set "pythonhome=%WORKDIR%\lib\py3-windows-x86_64\"
+        set "pythonhome=%WORKDIR%\lib\py3-windows-x86_64"
     ) else if exist "%WORKDIR%\lib\py3-windows-i686\python.exe" (
         <nul set /p=.
-        set "pythonhome=%WORKDIR%\lib\py3-windows-i686\"
+        set "pythonhome=%WORKDIR%\lib\py3-windows-i686"
     )
 ) else if exist "%WORKDIR%\lib\py3-windows-i686\python.exe" (
     <nul set /p=.
-    set "pythonhome=%WORKDIR%\lib\py3-windows-i686\"
+    set "pythonhome=%WORKDIR%\lib\py3-windows-i686"
 )
 if exist "%WORKDIR%\lib\py2-windows-x86_64\python.exe" (
     if not "%PROCESSOR_ARCHITECTURE%" == "x86" (
         <nul set /p=.
-        set "pythonhome=%WORKDIR%\lib\py2-windows-x86_64\"
+        set "pythonhome=%WORKDIR%\lib\py2-windows-x86_64"
     ) else if exist "%WORKDIR%\lib\py2-windows-i686\python.exe" (
         <nul set /p=.
-        set "pythonhome=%WORKDIR%\lib\py2-windows-i686\"
+        set "pythonhome=%WORKDIR%\lib\py2-windows-i686"
     )
 ) else if exist "%WORKDIR%\lib\py2-windows-i686\python.exe" (
     <nul set /p=.
-    set "pythonhome=%WORKDIR%\lib\py2-windows-i686\"
+    set "pythonhome=%WORKDIR%\lib\py2-windows-i686"
 )
 if exist "%WORKDIR%\lib\windows-x86_64\python.exe" (
     if not "%PROCESSOR_ARCHITECTURE%" == "x86" (
         <nul set /p=.
-        set "pythonhome=%WORKDIR%\lib\windows-x86_64\"
+        set "pythonhome=%WORKDIR%\lib\windows-x86_64"
     ) else if exist "%WORKDIR%\lib\windows-i686\python.exe" (
         <nul set /p=.
-        set "pythonhome=%WORKDIR%\lib\windows-i686\"
+        set "pythonhome=%WORKDIR%\lib\windows-i686"
     )
 ) else if exist "%WORKDIR%\lib\windows-i686\python.exe" (
     <nul set /p=.
-    set "pythonhome=%WORKDIR%\lib\windows-i686\"
+    set "pythonhome=%WORKDIR%\lib\windows-i686"
 )
 set "pythonpath=%pythonhome%"
 
-:: Set the PYNOASSERT according to "%PYTHONHOME%Lib".
-if exist "%pythonhome%Lib" (
+:: Set the pynoassert according to "!pythonhome!\Lib".
+if exist "!pythonhome!\Lib" (
     set "pynoassert=-O"
 ) else (
     set "pynoassert="
 )
-set "pythongame=%pythonhome%python.exe %pynoassert%"
+set "pythongame=!pythonhome!\python.exe"
 
-for /f "tokens=2 delims= " %%a in ('"%pythongame%" -V 2^>^&1') do set pythonvers=%%a
+for /f "tokens=2 delims= " %%a in ('"!pythongame!" -V 2^>^&1') do set pythonvers=%%a
 :: Extracting Major and Minor Versions
-for /f "tokens=1,2 delims=." %%b in ("%pythonvers%") do (
+for /f "tokens=1,2 delims=." %%b in ("!pythonvers!") do (
     set pythonmajor=%%b
     set pythonminor=%%c
 )
@@ -3385,21 +3407,21 @@ for /f "tokens=1,2 delims=." %%b in ("%pythonvers%") do (
 set "rpatool_new=n"
 set "unrpyc_new=n"
 :: Priority to Python 3.x if present
-if %pythonmajor% GEQ 3 if exist "%WORKDIR%\lib\python%pythonmajor%.%pythonminor%" (
+if %pythonmajor% GEQ 3 if exist "%WORKDIR%\lib\python!pythonmajor!.!pythonminor!" (
     <nul set /p=.
-    set "pythonpath=%WORKDIR%\lib\python%pythonmajor%.%pythonminor%"
+    set "pythonpath=%WORKDIR%\lib\python!pythonmajor!.!pythonminor!"
     set "rpatool_new=y"
     set "unrpyc_new=y"
     goto :pyend
 )
 
 :: Searching for the latest version of Python 2.x
-if exist "%WORKDIR%\lib\pythonlib%PYTHONMAJOR%.%PYTHONMINOR%" (
+if exist "%WORKDIR%\lib\pythonlib!pythonmajor!.!pythonminor!" (
     <nul set /p=.
-    set "pythonpath=%WORKDIR%\lib\pythonlib%pythonmajor%.%pythonminor%"
-) else if exist "%WORKDIR%\lib\python%pythonmajor%.%pythonminor%" (
+    set "pythonpath=%WORKDIR%\lib\pythonlib!pythonmajor!.!pythonminor!"
+) else if exist "%WORKDIR%\lib\python!pythonmajor!.!pythonminor!" (
     <nul set /p=.
-    set "pythonpath=%WORKDIR%\lib\python%pythonmajor%.%pythonminor%"
+    set "pythonpath=%WORKDIR%\lib\python!pythonmajor!.!pythonminor!"
 )
 
 :pyend
@@ -3413,6 +3435,7 @@ if not exist "%pythonpath%" (
 
     call :exitn 3
 ) else (
+    set "pythonpath=!pythonhome!;!pythonpath!;!pythonpath!\site-packages"
     call :elog "%OK%" "!python2.%LNG%! %YEL%%PYTHONVERS%%RES%"
 )
 endlocal & set "PYTHONHOME=%pythonhome%" & set "PYTHONPATH=%pythonpath%" & set "PYTHONGAME=%pythongame%" & set "RPATOOL_NEW=%rpatool_new%" & set "UNRPYC_NEW=%unrpyc_new%" & set "PYTHONVERS=%pythonvers%" & set "PYTHONMAJOR=%pythonmajor%" & set "PYTHONMINOR=%pythonminor%" & set "PYNOASSERT=%pynoassert%"
@@ -3476,8 +3499,8 @@ if not exist "%detect_renpy_version%" (
 
     call :exitn 3
 ) else (
-    echo "%PYTHONGAME%" "%detect_renpy_version%" "%WORKDIR%" >> "%UNRENLOG%"
-    "%PYTHONGAME%" "%detect_renpy_version%" "%WORKDIR%" > "%TEMP%\renpy_version.tmp"
+    echo "%PYTHONGAME%" %PYNOASSERT% "%detect_renpy_version%" "%WORKDIR%" >> "%UNRENLOG%"
+    "%PYTHONGAME%" %PYNOASSERT% "%detect_renpy_version%" "%WORKDIR%" > "%TEMP%\renpy_version.tmp"
     set /p renpyversion=<"%TEMP%\renpy_version.tmp"
     del "%TEMP%\renpy_version.tmp"
     if not defined RENPYVERSION (
@@ -3656,6 +3679,6 @@ if not defined WT_SESSION (
 %REGEXE% delete "HKCU\Console\MyScript" /f %DEBUGREDIR%
 %REGEXE% delete "HKCU\Console\UnRen-forall.bat" /f %DEBUGREDIR%
 
-if defined val exit !val!
+if defined val endlocal & exit !val!
 
-exit 0
+endlocal & exit 0
