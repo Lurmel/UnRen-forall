@@ -4,7 +4,7 @@ All dates are in the format MM/DD/YY.
 
 ---
 
-## 10/31/26:
+## 11/28/26:
 	UnRen-forall.bat 0.92, UnRen-current.bat 9.8.26 & UnRen-legacy.bat 9.8.26
 
 	Common modifications for all scripts:
@@ -23,6 +23,7 @@ All dates are in the format MM/DD/YY.
 	- Fixed bug about Menu option 4 & 6 does not pass the --try-harder to unrpyc.
 	- Added the ability to set the extract directory via UnRen-cfg.txt (see EXTRACTDIR)
 	-
+
 ---
 
 ## 10//05/26:
