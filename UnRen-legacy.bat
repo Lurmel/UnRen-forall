@@ -1,5 +1,14 @@
 @echo off
 
+:: Run inside a child cmd.exe so the script's own "exit" calls never close the
+:: user's console/terminal tab, and the current directory is always preserved.
+if defined UNREN_CHILD goto :unren_child
+setlocal
+set "UNREN_CHILD=1"
+"%ComSpec%" /d /c ""%~f0" %*"
+endlocal & exit /b
+:unren_child
+
 :: Original Author:
 :: UnRen.bat by Sam - https://f95zone.com/members/sam.7899/ ^& Gideon - https://f95zone.to/members/gideon.21585/
 :: https://f95zone.to/threads/unren-bat-v1-0-11d-rpa-extractor-rpyc-decompiler-console-developer-menu-enabler.3083/
@@ -120,7 +129,7 @@ if exist "%WMICEXE%" (
         goto :dbreak
     )
 ) else (
-    for /f "delims=" %%a in ('%PWRSHELL% -NoProfile -Command "(Get-Date -Format \"yyyyMMddHHmmss\")"') do (
+    for /f "delims=" %%a in ('""%PWRSHELL%" -NoProfile -Command "Get-Date -Format yyyyMMddHHmmss""') do (
          set "datetime=%%a"
          goto :dbreak
     )
@@ -138,9 +147,9 @@ set formatted_time=%hour%:%minute%:%second%
 
 
 :: Start the Log
->> "%UNRENLOG%" echo.
+>> "%UNRENLOG%" echo(
 echo UnRen-%NAME%.bat %VERSION%, started on %formatted_date% at %formatted_time% >> "%UNRENLOG%"
->> "%UNRENLOG%" echo.
+>> "%UNRENLOG%" echo(
 
 
 :: Specific check for Windows 7, as it does not support ANSI colors by default.
@@ -174,12 +183,12 @@ if "%OSVERS%" == "6.1" (
         set "ansmsg3.ru=Извлеките содержимое каталога x86/x64 в %SystemRoot% и он будет использоваться автоматически."
         set "ansmsg3.zh=将 x86/x64 目录内容提取到 %SystemRoot% 并且它将自动使用。"
 
-        echo.
+        echo(
         echo !ansmsg1.%LNG%!
-        echo.
+        echo(
         echo !ansmsg2.%LNG%!
         echo !ansmsg3.%LNG%!
-        echo.
+        echo(
         pause>nul|set /p=".      !ANYKEY.%LNG%!..."
 
         call :exitn 3
@@ -356,13 +365,8 @@ set "UNIT.zh=字节"
 set "NEW_COLS=110"
 set "NEW_LINES=60"
 set /a "NEW_LINES_UP=%NEW_LINES%+5"
-if defined WT_SESSION if not "%~1" == "--norelaunch" if not "%~1" == "--norestart" (
-    REM To avoid infinite loop in case of wrong relaunch argument, we check if the second argument is --norelaunch and skip the relaunch if it's the case.
-    for /f "delims=" %%A in ('%SYSTEMROOT%\System32\where wt.exe') do set WT_PATH=%%A
-    wt.exe --size %NEW_COLS%,%NEW_LINES% "%SystemRoot%\System32\cmd.exe" /c "%~f0" --norelaunch
-    REM start "%SCRIPTNAME%" "%SystemRoot%\System32\cmd.exe" /c ""%~0" --norelaunch""
-    exit /b
-)
+:: Windows Terminal: run in the current tab. Relaunching in a new wt.exe window lost the
+:: current directory and the arguments (game path), so the game folder was never found.
 
 if not defined WT_SESSION (
     REM Set the cmd screen size with backup of old settings
@@ -445,31 +449,8 @@ if %errorlevel% EQU 0 (
     goto :nothanks
 )
 
-:: Check if already restarted
-if "%~1" == "--norestart" (
-    shift
-    goto :already_restarted
-)
-
-:: Save cmd.exe parameters for later use
-for /f "tokens=2*" %%A in ('%REGEXE% query "HKCU\Console" /v FaceName 2^>nul') do set "OLD_FACE=%%B"
-for /f "tokens=2*" %%A in ('%REGEXE% query "HKCU\Console" /v FontSize 2^>nul') do set "OLD_SIZE=%%B"
-for /f "tokens=2*" %%A in ('%REGEXE% query "HKCU\Console" /v FontFamily 2^>nul') do set "OLD_FAMILY=%%B"
-for /f "tokens=2*" %%A in ('%REGEXE% query "HKCU\Console" /v FontWeight 2^>nul') do set "OLD_WEIGHT=%%B"
-
-:: Set "DejaVu Sans Mono" font for better display of the message.
-:: This is done by adding registry entries. The script will be relaunched with the new settings,
-:: and the old settings will be restored at the end of the script.
-%REGEXE% add "HKCU\Console" /v FaceName /t REG_SZ /d "Unifont Moyen" /f %DEBUGREDIR%
-%REGEXE% add "HKCU\Console" /v FontSize /t REG_DWORD /d 0x000E0010 /f %DEBUGREDIR%
-%REGEXE% add "HKCU\Console" /v FontFamily /t REG_DWORD /d 0x00000040 /f %DEBUGREDIR%
-%REGEXE% add "HKCU\Console" /v FontWeight /t REG_DWORD /d 0x00000190 /f %DEBUGREDIR%
-
-:: Not relaunched yet → relaunch
-setlocal disabledelayedexpansion
-start "%SCRIPTNAME%" "%SystemRoot%\System32\cmd.exe" /c ""%~0" --norestart "%TEMPDIR%" "%LNG%""
-exit /b
-
+:: Show the one-time splash in place. The previous version changed the console font in
+:: the HKCU Console key and relaunched itself in a new window, losing the saved font settings.
 :already_restarted
 set "thanks4.en=May the Force be with those who support me:"
 set "thanks4.fr=Que la Force soit avec celles et ceux qui me soutiennent :"
@@ -488,7 +469,7 @@ set "thanks5.ru=Как Сила, я благодарен всем, кто под
 set "thanks5.zh=就如原力,我深感所有支持我的人。 谢谢"
 
 color 0f
-echo.
+echo(
 echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠿⠟⣛⣉⣉⣁⣀⡨⣭⣙⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
 echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⢛⣡⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣜⢿⡿⠿⠿⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
 echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠋⣁⣈⣉⡙⠛⠋⠉⠉⠉⣉⣩⣭⣭⣭⣭⣿⣿⣿⣿⣿⣿⣶⣶⣬⣭⣭⣛⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
@@ -531,43 +512,18 @@ echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀�
 echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⣿⢃⣾⣿⣿⣿⣿⣆⠀⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣍⡛⢿⣿⣿⣿⣿⣿⢠⣈⢿⣿⡾
 echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⢃⣾⣿⣿⣿⣿⣿⣿⣧⡈⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣌⣻⣿⣿⣿⠀⣿⣷⢹⡇
 echo                          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡆⠀⠀⠀⠀⠀⠀⠀⠀⣸⣿⣿⢃⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣽⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠇⣿⣿⣿⣿⠀⣿⣇⣾⡇
-echo.
-echo.
+echo(
+echo(
 call :center "%YEL%!thanks4.%LNG%!%RES%"
-echo.
+echo(
 call :center "%MAG%https://ko-fi.com/Y8Y21X6CZD%RES%"
-echo.
+echo(
 call :center "!thanks5.%LNG%!"
-echo.
+echo(
 call :center "%CYA%Gen Urobuchi%RES%."
 
 timeout /T 5 >nul
 color
-
-:: Restore cmd.exe parameters
-if defined OLD_FACE (
-   %REGEXE% add "HKCU\Console" /v FaceName /t REG_SZ /d "%OLD_FACE%" /f >nul
-) else (
-   %REGEXE% delete "HKCU\Console" /v FaceName /f %DEBUGREDIR%
-)
-
-if defined OLD_SIZE (
-   %REGEXE% add "HKCU\Console" /v FontSize /t REG_DWORD /d %OLD_SIZE% /f >nul
-) else (
-   %REGEXE% delete "HKCU\Console" /v FontSize /f %DEBUGREDIR%
-)
-
-if defined OLD_FAMILY (
-   %REGEXE% add "HKCU\Console" /v FontFamily /t REG_DWORD /d %OLD_FAMILY% /f >nul
-) else (
-   %REGEXE% delete "HKCU\Console" /v FontFamily /f %DEBUGREDIR%
-)
-
-if defined OLD_WEIGHT (
-   %REGEXE% add "HKCU\Console" /v FontWeight /t REG_DWORD /d %OLD_WEIGHT% /f >nul
-) else (
-   %REGEXE% delete "HKCU\Console" /v FontWeight /f %DEBUGREDIR%
-)
 
 %REGEXE% add "HKCU\Software\UnRen" /v Thanks /t REG_DWORD /d 1 /f >nul
 
@@ -631,10 +587,10 @@ if "!TEMPDIR!" == "" (
     set "setpath3.zh=如果拖放不起作用，请复制/粘贴路径："
 
     setlocal enabledelayedexpansion
-    echo.
+    echo(
     echo !setpath1.%LNG%!
     echo !setpath2.%LNG%!
-    echo.
+    echo(
     set "_question=!setpath3.%LNG%!"
     for /f "delims=" %%A in ("!_question!") do (
         endlocal
@@ -645,7 +601,7 @@ if "!TEMPDIR!" == "" (
     )
 ) else (
     set "WORKDIR=!TEMPDIR!"
-    if "%WORKDIR%" == "." (
+    if "!WORKDIR!" == "." (
         set "WORKDIR=%cd%"
     )
     set "LAUNCHED_WDIR=1"
@@ -833,20 +789,20 @@ call :DisplayVars "Startup phase"
 :: Used later for base64 decoding
 >"%TEMP%\b64decode.py" (
     echo import base64, sys, os
-    echo.
+    echo(
     echo if len^(sys.argv^) ^< 3:
     echo     sys.stderr.write^("Usage: script.py <src> <dst>\n"^)
     echo     sys.exit^(1^)
-    echo.
+    echo(
     echo src, dst = sys.argv[1], sys.argv[2]
-    echo.
+    echo(
     echo try:
     echo    with open^(src, 'rb'^) as f:
     echo        raw = f.read^(^)
     echo except IOError as e:
     echo    sys.stderr.write^("Failed to read source file '%%s': %%s\n" %% ^(src, e^)^)
     echo    sys.exit^(1^)
-    echo.
+    echo(
     echo try:
     echo    raw = raw.replace^(b'\r', b''^).replace^(b'\n', b''^)
     echo    missing = len^(raw^) %% 4
@@ -856,7 +812,7 @@ call :DisplayVars "Startup phase"
     echo except Exception as e:
     echo    sys.stderr.write^("Failed to decode base64 from '%%s': %%s\n" %% ^(src, e^)^)
     echo    sys.exit^(1^)
-    echo.
+    echo(
     echo try:
     echo    with open^(dst, 'wb'^) as f:
     echo        f.write^(data^)
@@ -873,6 +829,9 @@ call :DisplayVars "Startup phase"
 
 
 ::Check different Python available the system and select the best one and Ren'Py version
+:: Do not inherit the Python selection from the launcher (it lacks PYOPTS)
+set "PYTHONSYST="
+set "PYOPTS="
 call :CheckPythonSystem
 call :CheckPythonGame
 call :CheckRenPyVersion
@@ -892,6 +851,8 @@ if %RENPYVERSION% LEQ 7 if defined PYTHONV2 (
 )
 if not defined PYTHONSYST (
     set "PYTHONSYST=%PYTHONGAME%"
+    REM Game Python may ship only .pyo files and then needs -O to start
+    set "PYOPTS=%PYNOASSERT%"
 )
 
 
@@ -917,14 +878,14 @@ echo               %ORG%   / / / /___  / __ \___  ____       / /_  ____ _/ /_%RE
 echo               %ORG%  / / / / __ \/ /_/ / _ \/ __ \     / __ \/ __ ^`/ __/%RES%
 echo               %ORG% / /_/ / / / / __  /  __/ / / / _  / /_/ / /_/ / /_%RES%
 echo               %ORG% \____/_/ /_/_/  \_\___/_/ /_/ (_) \_.__/\__^,_/\__/ - %NAME% %CYA%%VERSION%%RES%
-echo.
+echo(
 call :center "Sam @ www.f95zone.to & Gideon"
 call :center "Modified by VepsrP @ www.f95zone.to"
 call :center "!sscreen.%LNG%!"
-echo.
+echo(
 call :center "%YEL%!INCASEOF.%LNG%!%RES%"
 call :center "%MAG%%URL_REF%%RES%"
-echo.
+echo(
 set /a rand=%random% %%17
 if %rand% == 0 call :center "“ Hack the planet! ” – Dade Murphy"
 if %rand% == 1 call :center "“ Resistance is futile. ” – Borg"
@@ -1243,11 +1204,11 @@ set "uchoice.ru=Неизвестный выбор:"
 set "uchoice.zh=未知选择："
 
 :: Menu display
-echo.
+echo(
 call :center "!MTITLE1.%LNG%!%YEL%%WORKDIR%%RES%"
 if not defined EXTRACTDIR set "EXTRACTDIR=%WORKDIR%\game"
 call :center "!MTITLE2.%LNG%!%YEL%%EXTRACTDIR%%RES%"
-echo.
+echo(
 echo        1) %GRE%!choice1.%LNG%!%RES%
 echo        2) %GRE%!choice2.%LNG%!%RES%
 echo        3) %GRE%!choice3.%LNG%!%RES%
@@ -1255,7 +1216,7 @@ echo        4) %GRE%!choice4.%LNG%!%RES%
 echo        5) %GRE%!choice5.%LNG%!%RES%
 echo        6) %GRE%!choice6.%LNG%!%RES%
 echo        7) %GRE%!choice7.%LNG%!%RES%
-echo.
+echo(
 echo        %YEL%!minfo1.%LNG%!%RES%
 echo        a) %CYA%!choicea.%LNG%!%RES%
 echo        b) %CYA%!choiceb.%LNG%!%RES%
@@ -1277,7 +1238,7 @@ echo        s) %YEL%!choices.%LNG%!%RES%
 echo        t) %CYA%!choicet.%LNG%!%RES%
 echo        u) %CYA%!choiceu.%LNG%!%RES%
 echo        z) %ORG%!choicez.%LNG%!%RES%
-echo.
+echo(
 set OLDREG=0
 call :check_old_reg
 if %OLDREG% EQU 1 (
@@ -1287,12 +1248,12 @@ if %OLDREG% EQU 1 (
 )
 echo        +) %CYA%!choice+.%LNG%!%RES%
 echo        -) %CYA%!choice-.%LNG%!%RES%
-echo.
+echo(
 echo        x) %YEL%!choicex.%LNG%!%RES%
 
 :: Reading the selection
-echo.
-echo.
+echo(
+echo(
 set "OPTIONS="
 set /p "OPTIONS=!mquest.%LNG%!"
 if not defined OPTIONS set "OPTIONS=!MDEFS2!"
@@ -1343,7 +1304,7 @@ for /L %%I in (0,1,15) do (
     if "!OPTION!"=="" goto :end_process
 
     echo "!VALID!" | %SystemRoot%\System32\findstr.exe  /IC:"!OPTION!" >nul || (
-        echo.
+        echo(
         echo %RED%!uchoice.%LNG%! %YEL%!OPTION!%RES%
         timeout /T 2 >nul
         goto :end_process
@@ -1559,7 +1520,7 @@ if defined EXTLINE (
     set "rpaExt=rpa"
 )
 
-echo.
+echo(
 call :elog -n "%EMPTY%" "!extm8.%LNG%!..."
 :: Search first with known extensions
 set "file_found="
@@ -3098,11 +3059,11 @@ if exist "%unren-nsync%" (
 ) else (
     >"%unren-nsync%" (
         echo # Made by ^(SM^) aka JoeLurmel @ f95zone.to
-        echo.
+        echo(
         echo init 9999 python:
         echo     renpy.config.has_sync = False
         echo     renpy.config.extra_savedirs = []
-        echo.
+        echo(
     )
     call :elog .
     call :elog -n "%EMPTY%" "!choicen.%LNG%!.."
@@ -3333,7 +3294,7 @@ if %RpysFound% LEQ 3 (
 )
 
 call :elog .
-if not "%OPTION%" == "m" echo.
+if not "%OPTION%" == "m" echo(
 call :elog -n "%EMPTY%" "!etext1.%LNG%!..."
 
 :: find the current game name by checking the presence of same name with .exe, .py and .sh extension
@@ -4044,7 +4005,7 @@ endlocal & set "ALREADYCREATED=%alreadycreated%" & exit /b %errorlevel%
 :DisplayVars
 set "emsg=%~1"
 
->> "%UNRENLOG%" echo.
+>> "%UNRENLOG%" echo(
 echo "%emsg%" >> "%UNRENLOG%"
 echo LNG            = %LNG% >> "%UNRENLOG%"
 echo POWERSHELL     = %PWRSHELL% >> "%UNRENLOG%"
@@ -4064,7 +4025,7 @@ echo RPATOOL_NEW    = %RPATOOL_NEW% >> "%UNRENLOG%"
 echo UNRPYC_NEW     = %UNRPYC_NEW% >> "%UNRENLOG%"
 echo RENPYVERSION   = [%RENPYVERSION%] >> "%UNRENLOG%"
 echo OFFSET         = [%OFFSET%] >> "%UNRENLOG%"
->> "%UNRENLOG%" echo.
+>> "%UNRENLOG%" echo(
 exit /b
 
 
@@ -4618,11 +4579,11 @@ for %%C in (GRY RED ORG GRE YEL MAG CYA RES) do (
 if "!msg!" == "." (
     if defined PREVMOD (
         <nul set /p="[2K[1000D!PREVMSG!"
-        echo.
+        echo(
         if exist "%UNRENLOG%" >> "%UNRENLOG%" echo !cleanmsg!
     ) else (
-        echo.
-        if exist "%UNRENLOG%" >> "%UNRENLOG%" echo.
+        echo(
+        if exist "%UNRENLOG%" >> "%UNRENLOG%" echo(
     )
     endlocal & endlocal & set "PREVMOD=" & set "PREVMSG="
     exit /b
@@ -4634,7 +4595,7 @@ if defined PREVMOD (
     ) else (
         <nul set /p="[2K[1000D!msg! !PREVMSG!"
     )
-    echo.
+    echo(
     if exist "%UNRENLOG%" >> "%UNRENLOG%" echo !cleanmsg!
     endlocal & endlocal & set "PREVMOD=" & set "PREVMSG="
     exit /b
@@ -4701,7 +4662,7 @@ if exist "%TEMP%\choiceEx.py" (
     echo === Variables ===
     set
     echo === Variables ===
-)
+) >> "%UNRENLOG%"
 
 :: Restore modified configuration and we exit with the appropriate code
 "%SystemRoot%\System32\chcp.com" %OLD_CP% %DEBUGREDIR%
@@ -4716,6 +4677,6 @@ if not defined WT_SESSION (
 %REGEXE% delete "HKCU\Console\MyScript" /f %DEBUGREDIR%
 %REGEXE% delete "HKCU\Console\UnRen-forall.bat" /f %DEBUGREDIR%
 
-if defined val endlocal & exit !val!
+if defined val endlocal & exit %val%
 
 endlocal & exit 0
